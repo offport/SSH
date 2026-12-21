@@ -2,6 +2,9 @@
 
 **One switch for the SSH server on a rooted Android phone.**
 
+> [!IMPORTANT]
+> **Root required.** This app does nothing on a phone that is not rooted: it shows a "NO ROOT" screen. It was written for Magisk.
+
 A one-screen Android app that shows whether the OpenSSH server inside [Termux](https://termux.dev) is running and starts or stops it with one button. It is for people who keep a phone as a small Linux box and want to see at a glance whether it can be reached.
 
 **[Try the live demo](https://offport.github.io/SSH/)** (the app's real screen in your browser, with sample data).
