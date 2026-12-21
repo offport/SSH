@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>SSH</title>
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/IBMPlexMono-Regular.woff2) format("woff2")}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/IBMPlexMono-SemiBold.woff2) format("woff2")}
+:root{--bg:#000;--g:#00FF41;--mid:#12B83A;--dim:#0C7A28;--line:#0B3F17;--panel:#020B04}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg)}
+body{font-family:Plex,monospace;color:var(--g);display:flex;flex-direction:column;padding:22px 20px 20px;
+  -webkit-user-select:none;user-select:none;overflow:hidden}
+body.mock{padding-top:49px;padding-bottom:68px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:34px;font-weight:600;letter-spacing:2px;line-height:1}
+h1 i{display:inline-block;width:15px;height:30px;background:var(--g);margin-left:6px;vertical-align:-3px;animation:blink 1.1s steps(1) infinite}
+body.off h1 i{background:var(--dim);animation:none}
+@keyframes blink{50%{opacity:0}}
+.tag{font-size:13px;letter-spacing:2px;color:var(--mid);text-align:right;line-height:1.5}
+
+.lab{font-size:12.5px;letter-spacing:2.5px;color:var(--mid);text-transform:uppercase}
+
+.hero{margin-top:22px;border:1px solid var(--g);background:var(--panel);padding:20px 18px 20px;position:relative}
+.hero .lamp{position:absolute;top:20px;right:18px;width:14px;height:14px;background:var(--g);box-shadow:0 0 14px var(--g)}
+.state{font-size:46px;font-weight:600;letter-spacing:3px;line-height:1.05;margin-top:10px;text-shadow:0 0 18px rgba(0,255,65,.45)}
+.sub{font-size:15px;color:var(--mid);margin-top:10px;line-height:1.45}
+body.off .hero{border-color:var(--dim)}
+body.off .hero .lamp{background:transparent;border:2px solid var(--dim);box-shadow:none}
+body.off .state{color:var(--dim);text-shadow:none}
+body.off .sub{color:var(--dim)}
+
+.grid{margin-top:16px;display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-right:0;border-bottom:0}
+.cell{padding:12px 14px 13px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.cell b{display:block;font-size:19px;font-weight:600;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.off .cell b.live{color:var(--dim)}
+
+.cmd{margin-top:16px;border:1px solid var(--line);padding:12px 14px 14px}
+.cmd .row{display:flex;justify-content:space-between;align-items:center}
+.cmd code{display:block;font-family:inherit;font-size:14.5px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd button{font:600 13px Plex,monospace;letter-spacing:2px;color:var(--g);background:transparent;border:1px solid var(--dim);padding:5px 10px;margin:-4px 0}
+.cmd button:active{background:var(--line)}
+body.off .cmd code{color:var(--dim)}
+
+.fill{flex:1}
+.hint{font-size:14px;color:var(--mid);min-height:21px;margin-bottom:10px;text-align:center}
+.go{width:100%;height:76px;font:600 21px Plex,monospace;letter-spacing:4px;border:2px solid var(--g);background:var(--bg);color:var(--g)}
+.go:active{background:var(--line)}
+body.off .go{background:var(--g);color:#000;box-shadow:0 0 24px rgba(0,255,65,.35)}
+body.off .go:active{background:var(--mid)}
+body.busy .go{border-color:var(--dim);color:var(--dim);background:var(--bg);box-shadow:none}
+
+.wall{display:none;margin-top:22px;border:1px solid var(--g);background:var(--panel);padding:20px 18px;font-size:16px;line-height:1.55}
+.wall b{display:block;font-size:26px;letter-spacing:2px;margin-bottom:10px}
+body.noroot .hero,body.noroot .grid,body.noroot .cmd,body.noroot .hint{display:none}
+body.noroot .wall{display:block}
+body.wait .hero,body.wait .grid,body.wait .cmd{visibility:hidden}
+</style>
+</head>
+<body class="wait busy">
+<header>
+  <h1>SSH<i></i></h1>
+  <div class="tag">ROOT<br>TERMUX</div>
+</header>
+
+<section class="hero">
+  <div class="lamp"></div>
+  <div class="lab">Server status</div>
+  <div class="state" id="state">&nbsp;</div>
+  <div class="sub" id="sub">&nbsp;</div>
+</section>
+
+<section class="grid">
+  <div class="cell"><span class="lab">Address</span><b id="ip">&nbsp;</b></div>
+  <div class="cell"><span class="lab">Port</span><b id="port">&nbsp;</b></div>
+  <div class="cell"><span class="lab">Sessions</span><b class="live" id="ses">&nbsp;</b></div>
+  <div class="cell"><span class="lab">Running</span><b class="live" id="up">&nbsp;</b></div>
+  <div class="cell"><span class="lab">User</span><b id="user">&nbsp;</b></div>
+  <div class="cell"><span class="lab">Sign-in</span><b id="auth">&nbsp;</b></div>
+</section>
+
+<section class="cmd">
+  <div class="row"><span class="lab">Connect from a computer</span><button id="copy">COPY</button></div>
+  <code id="cmd">&nbsp;</code>
+</section>
+
+<section class="wall">
+  <b>NO ROOT</b>
+  This app needs root to control the SSH server. Open Magisk, go to Superuser, switch SSH on, then come back.
+</section>
+
+<div class="fill"></div>
+<div class="hint" id="hint"></div>
+<button class="go" id="go">&nbsp;</button>
+
+<script>
+const $ = id => document.getElementById(id);
+let st = null, busy = true;
+
+function mockPhone() {                       // sample data, so the page opens in a desktop browser
+  document.body.classList.add("mock");
+  const h = location.hash;
+  const m = { root: !h.includes("noroot"), on: !h.includes("off"), port: "8022", ip: "192.168.1.50", user: "u0_a123", keyonly: true,
+              sessions: 1, since: Math.floor(Date.now() / 1000) - 47 * 60 };
+  const send = () => setTimeout(() => deliver(JSON.parse(JSON.stringify(m))), 250);
+  return { ask(w) { if (w === "start") { m.on = true; m.sessions = 0; m.since = Math.floor(Date.now() / 1000); }
+                    if (w === "stop") m.on = false; send(); },
+           copy() {} };
+}
+const phone = window.phone || mockPhone();
+
+function ago(sec) {
+  if (sec < 60) return "just now";
+  const m = Math.floor(sec / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d) return d + " d " + (h % 24) + " h";
+  if (h) return h + " h " + (m % 60) + " min";
+  return m + " min";
+}
+
+window.deliver = function (s) {
+  st = s; busy = false;
+  const c = document.body.classList;
+  c.remove("wait");
+  c.toggle("noroot", !s.root);
+  c.toggle("busy", !s.root);
+  if (!s.root) { $("go").textContent = "NO ROOT"; return; }
+  c.toggle("off", !s.on);
+  $("state").textContent = s.on ? "ONLINE" : "OFFLINE";
+  $("sub").textContent = s.on ? "Accepting connections on port " + s.port + "."
+                              : "Not listening. Nobody can connect.";
+  $("ip").textContent = s.ip || "No Wi-Fi";
+  $("port").textContent = s.port;
+  $("user").textContent = s.user || "-";
+  $("auth").textContent = s.keyonly ? "Key only" : "Password too";
+  $("ses").textContent = s.on ? s.sessions + " open" : "-";
+  $("up").textContent = s.on && s.since ? ago(Math.floor(Date.now() / 1000) - s.since) : "-";
+  $("cmd").textContent = s.ip ? "ssh -p " + s.port + " " + s.user + "@" + s.ip : "Join Wi-Fi to get an address";
+  $("copy").style.visibility = s.ip ? "visible" : "hidden";
+  $("go").textContent = s.on ? "STOP SERVER" : "START SERVER";
+  $("hint").textContent = s.on && s.sessions > 0
+      ? "Stopping disconnects " + s.sessions + " open session" + (s.sessions > 1 ? "s" : "") + "." : "";
+};
+
+$("go").onclick = () => {
+  if (busy || !st || !st.root) return;
+  busy = true;
+  document.body.classList.add("busy");
+  $("go").textContent = st.on ? "STOPPING" : "STARTING";
+  $("hint").textContent = "";
+  phone.ask(st.on ? "stop" : "start");
+};
+$("copy").onclick = () => {
+  phone.copy();
+  $("copy").textContent = "COPIED";
+  setTimeout(() => $("copy").textContent = "COPY", 1400);
+};
+
+phone.ask("status");
+setInterval(() => { if (!busy && !document.hidden) phone.ask("status"); }, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) phone.ask("status"); });
+</script>
+</body>
+</html>
